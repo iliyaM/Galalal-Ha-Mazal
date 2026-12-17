@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>גלגל ההגרלה</title>
+<meta name="claude:search" content="גלגל הגרלה מסתובב שפועל בשלבים. מוסיפים משתתפים, מסובבים את הגלגל כדי לבחור זוכים אקראיים אחד אחד, והזוכים עולים לבית משלהם (30, 15, 8, 4, 2) ומוגרלים שם מחדש עד שנשאר זוכה אחד. את גודל הבתים בוחרים בלחיצה על קוביות מספרים. גלגל בסגנון שעשועון עם נורות ומחוג על רקע יין כהה, ושורת בתים מדורגת למעלה. נקרא גם גלגל שמות, מגריל שמות אקראי, הגרלת הדחה או טורניר הגרלות.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3a0a26;--bg2:#4e1135;--bg3:#681a4a;--ink:#fff4ea;--mute:#e8bfd1;--acc:#ffc928;--acc2:#c99400;--hot:#ff5a5f;--dark:#2a0619}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin-inline:auto}
+header{padding-top:clamp(18px,3vw,32px)}
+h1,h2,h3,.num,.big{font-family:"Secular One",Rubik,sans-serif;font-weight:400}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0}
+.status{margin:6px 0 0;color:var(--mute);font-size:17px}
+
+.track{list-style:none;margin:0;padding:16px 0 8px;display:flex;align-items:flex-end;gap:8px;overflow-x:auto}
+.h{flex:1 0 66px;margin-bottom:calc(var(--i) * 5px)}
+.h button{position:relative;isolation:isolate;display:grid;justify-items:center;width:100%;min-height:0;padding:24px 4px 10px;border-radius:0 0 10px 10px;background:none;color:var(--mute);--hb:var(--bg2)}
+.h button::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--hb);border-radius:0 0 10px 10px;clip-path:polygon(50% 0,100% 20px,100% 100%,0 100%,0 20px)}
+.h button:disabled{opacity:1;cursor:default}
+.h.done button{--hb:#64194a;color:var(--ink)}
+.h.cur button{--hb:var(--hot);color:var(--dark)}
+.h.fill button,.h.win button{--hb:var(--acc);color:var(--dark)}
+.h.skip{opacity:.4}
+.cap,.lab{font-size:13px;line-height:1.3}
+.lab{min-height:1.3em}
+.num{font-size:30px;line-height:1}
+.bar{display:block;width:78%;height:6px;border-radius:3px;background:rgba(42,6,25,.22);margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--dark)}
+
+main{padding-block:clamp(14px,3vw,32px) 56px}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.wheelcol{text-align:center;background:radial-gradient(closest-side,rgba(255,201,40,.16),rgba(255,201,40,0))}
+.wbox{position:relative;width:min(100%,560px);margin:0 auto;padding-top:26px}
+#wheel{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:50%}
+.wbox::after{content:"";display:block;width:64%;height:16px;margin:12px auto 0;border-radius:50%;background:rgba(0,0,0,.3)}
+.ptr{position:absolute;top:0;left:calc(50% - 23px);width:46px;height:60px;z-index:2;transform-origin:50% 30%}
+.ptr.flick{animation:flick .15s ease-out}
+@keyframes flick{40%{transform:rotate(-16deg)}}
+.result{min-height:3.4em;margin:8px 0 6px;font-size:19px;display:grid;align-content:center}
+.result b{display:block;font-family:"Secular One",Rubik,sans-serif;font-weight:400;font-size:clamp(28px,4.4vw,40px);line-height:1.1;color:var(--acc)}
+.muted{color:var(--mute)}
+.ctl,.sub{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.sub{gap:8px;margin-top:16px}
+
+button{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:var(--bg3);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.1)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.big{font-size:26px;font-weight:400;padding:6px 40px;border-radius:999px;background:var(--acc);color:var(--dark);box-shadow:0 6px 0 var(--acc2)}
+.big:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 var(--acc2)}
+.ghost{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,244,234,.28)}
+
+.panel{background:var(--bg2);border-radius:22px;padding:clamp(18px,2.6vw,30px)}
+.panel h2{font-size:clamp(26px,3vw,32px);line-height:1.1;margin:0 0 4px}
+.panel h3{font-size:20px;margin:22px 0 4px}
+.note{color:var(--mute);font-size:14px;margin:6px 0}
+.msg{min-height:1.4em;font-size:15px;color:var(--acc);margin:8px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row input{flex:1 1 180px;width:auto}
+input,textarea{font:inherit;font-size:16px;width:100%;padding:10px 14px;border-radius:12px;border:1.5px solid rgba(255,244,234,.2);background:#2c0719;color:var(--ink)}
+textarea{resize:vertical;margin:8px 0}
+#copyfb{max-width:560px;margin-top:12px}
+.cubes{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px 8px;margin-top:10px}
+.cubes button{min-height:52px;padding:0;border-radius:10px;font-family:"Secular One",Rubik,sans-serif;font-weight:400;font-size:22px;background:var(--bg3);color:var(--mute);box-shadow:0 4px 0 #3e0c2a}
+.cubes button[aria-pressed=true]{background:var(--acc);color:var(--dark);box-shadow:0 4px 0 var(--acc2)}
+.cubes button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #3e0c2a}
+.cubes button:disabled{opacity:1;cursor:default}
+summary{cursor:pointer;color:var(--mute);padding:10px 0}
+.chips{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px;max-height:340px;overflow-y:auto}
+.chips li{display:flex;align-items:center;background:var(--bg3);border-radius:999px;padding-inline-start:14px;font-size:15px}
+.chips button{width:40px;min-height:40px;padding:0;border-radius:50%;background:transparent;font-size:20px;line-height:1;color:var(--mute)}
+.chips.small li{padding:4px 12px;font-size:14px;background:rgba(255,244,234,.08)}
+.slots{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.slots li{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px;border-radius:10px;border:1.5px dashed rgba(255,244,234,.25);color:var(--mute);font-size:15px}
+.slots li.on{border-style:solid;border-color:var(--acc);background:var(--acc);color:var(--dark);font-weight:500}
+.slots .n{font-family:"Secular One",Rubik,sans-serif;opacity:.6;min-width:1.4em}
+.slots .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slots li.new{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.vlist{list-style:none;padding:0;margin:12px 0 0;columns:2 170px;column-gap:24px}
+.vlist li{padding:7px 0;border-bottom:1px solid rgba(255,244,234,.1);break-inside:avoid}
+.vlist li.up{color:var(--acc);font-weight:500}
+.tag{font-size:13px;margin-inline-start:6px;font-weight:400;opacity:.85}
+#done{text-align:center}
+.crown{width:130px;height:auto;display:block;margin:0 auto}
+.champ{font-size:clamp(40px,6vw,60px)!important;line-height:1.05!important;color:var(--acc);margin:6px 0 8px!important}
+#done .row{justify-content:center}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+  <h1>גלגל ההגרלה</h1>
+  <p id="status" class="status">טוען…</p>
+  <ol id="track" class="track" aria-label="הבתים בדרך לגמר"></ol>
+</div></header>
+
+<main class="band"><div class="in stage">
+  <section class="wheelcol" aria-label="הגלגל">
+    <div class="wbox">
+      <svg id="ptr" class="ptr" viewBox="0 0 46 60" aria-hidden="true">
+        <path d="M23 58 L8 27 A17 17 0 1 1 38 27 Z" fill="#ffc928"/>
+        <path d="M23 58 L38 27 A17 17 0 0 0 23 2 Z" fill="#d99c00"/>
+        <path d="M9.5 24 A15 15 0 0 1 20 4.5" fill="none" stroke="#fff1b8" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="23" cy="19" r="6" fill="#2a0619"/>
+      </svg>
+      <canvas id="wheel" role="img" aria-label="גלגל ההגרלה"></canvas>
+    </div>
+    <div id="result" class="result" aria-live="polite"></div>
+    <div class="ctl">
+      <button id="go" class="big" type="button">התחלה</button>
+    </div>
+    <div class="sub">
+      <button id="undo" class="ghost" type="button">ביטול פעולה</button>
+      <button id="copy" class="ghost" type="button">העתקת תוצאות</button>
+      <button id="sound" class="ghost" type="button" aria-pressed="true">צליל פועל</button>
+      <button id="full" class="ghost" type="button">מסך מלא</button>
+    </div>
+    <textarea id="copyfb" rows="6" readonly hidden aria-label="התוצאות להעתקה"></textarea>
+  </section>
+
+  <aside class="panel">
+    <section id="setup">
+      <h2>משתתפים <span id="count"></span></h2>
+      <form id="addf" class="row">
+        <input id="one" placeholder="שם משתתף" autocomplete="off" aria-label="שם משתתף">
+        <button type="submit">הוספה</button>
+      </form>
+      <details>
+        <summary>הדבקת רשימה ארוכה</summary>
+        <textarea id="bulk" rows="5" placeholder="שם בכל שורה, או שמות מופרדים בפסיקים" aria-label="רשימת שמות"></textarea>
+        <button id="bulkb" type="button">הוספת כל השמות</button>
+      </details>
+      <p id="msg" class="msg" aria-live="polite"></p>
+      <p id="sample" class="note">אלה שמות לדוגמה. הם יוסרו ברגע שתוסיפו את השמות שלכם.</p>
+      <ul id="people" class="chips"></ul>
+      <div class="row"><button id="clear" class="ghost" type="button">ניקוי הרשימה</button></div>
+      <h3 id="sizesh">גודל הבתים</h3>
+      <p class="note">לחצו על מספר כדי להוסיף או להסיר בית. בית 1 הוא הזוכה ונשאר תמיד.</p>
+      <div id="sizes" class="cubes" role="group" aria-labelledby="sizesh"></div>
+      <div class="row"><button id="sizedef" class="ghost" type="button">חזרה לברירת המחדל</button></div>
+      <p class="note">בית שגדול ממספר המשתתפים מדולג. הסיבוב הראשון פותח את ההגרלה ונועל את הרשימה.</p>
+    </section>
+
+    <section id="draw" hidden>
+      <h2 id="dtitle"></h2>
+      <p id="dsub" class="note"></p>
+      <ol id="slots" class="slots"></ol>
+      <h3>על הגלגל <span id="left"></span></h3>
+      <ul id="onwheel" class="chips small"></ul>
+      <div class="row"><button id="reset" class="ghost" type="button">התחלה מחדש</button></div>
+    </section>
+
+    <section id="done" hidden>
+      <svg class="crown" viewBox="0 0 120 86" aria-hidden="true">
+        <ellipse cx="60" cy="81" rx="46" ry="4.5" fill="rgba(0,0,0,.3)"/>
+        <path d="M12 28 L34 48 L60 10 L86 48 L108 28 L98 74 H22 Z" fill="#ffc928"/>
+        <path d="M60 10 L86 48 L108 28 L98 74 H60 Z" fill="#e3a500"/>
+        <rect x="22" y="62" width="76" height="12" fill="#c98f00"/>
+        <path d="M14 31 L22 66" stroke="#fff1b8" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="12" cy="26" r="6.5" fill="#ff5a5f"/><circle cx="60" cy="8" r="7.5" fill="#2ec4b6"/><circle cx="108" cy="26" r="6.5" fill="#ff5a5f"/>
+        <circle cx="40" cy="68" r="3.5" fill="#ff5a5f"/><circle cx="60" cy="68" r="3.5" fill="#5b8cff"/><circle cx="80" cy="68" r="3.5" fill="#ff5a5f"/>
+      </svg>
+      <p class="note" id="champcap">הזוכה בהגרלה</p>
+      <h2 id="champ" class="champ"></h2>
+      <p id="finals" class="note"></p>
+      <div class="row">
+        <button id="again" class="big" type="button">הגרלה חדשה</button>
+      </div>
+      <p class="note">לחצו על בית בשורה למעלה כדי לראות מי עלה אליו.</p>
+    </section>
+
+    <section id="viewer" hidden>
+      <div class="vhead"><h2 id="vtitle"></h2><button id="vclose" class="ghost" type="button">חזרה</button></div>
+      <ol id="vlist" class="vlist"></ol>
+    </section>
+  </aside>
+</div></main>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const KEY = 'wheel-houses-v1';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SAMPLE = ['נועה לוי','איתי כהן','מאיה פרץ','יונתן אברהם','תמר מזרחי','אורי ביטון','שירה דהן','עומר אזולאי','ליאור חדד','רוני גבאי','דניאל שפירא','הילה פרידמן','אביב עמר','גל נחום','יעל רוזן','עידו בן דוד','מיכל אוחיון','נדב קליין','שני ויס','אלון גולן','עדי חזן','תום שלום','רותם אלון','אריאל סויסה','קרן יוסף','בן מלכה','אור טל','נוי אשכנזי','יובל כץ','הדר לוין','אסף ברק','ליה סגל','איתמר רבינוביץ','דנה זילבר','רועי אדלר','מור חיים','שחר פלד','אנה ורד','עמית נגר','ענבל שגיא'];
+const COLS = ['#ffc928','#ff5a5f','#2ec4b6','#5b8cff','#ff8a3d','#c86bfa','#3dd6f5','#ff7eb6'];
+const CUBES = [100, 80, 64, 60, 50, 40, 32, 30, 25, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
+const DEFSIZES = '30, 15, 8, 4, 2, 1';
+const INKS = ['#2a0619','#2a0619','#2a0619','#ffffff','#2a0619','#ffffff','#2a0619','#2a0619'];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rnd(n){ const b = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n; let v; do { crypto.getRandomValues(b); v = b[0]; } while (v >= lim); return v % n; }
+const r01 = () => rnd(1000000) / 1000000;
+
+let S, hist = [], spinning = false, rot = 0, disp = null, dispT = 0, phase = 0, fresh = [], view = null, names = new Map();
+
+const def = () => ({ people: SAMPLE.map((n, i) => ({ id: i + 1, name: n })), nid: SAMPLE.length + 1, sizes: '30, 15, 8, 4, 2, 1', plan: null, houses: null, cur: 0, sample: true, muted: false });
+function load(){ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.people)) return s; } catch (e) {} return null; }
+const snap = () => ({ s: S, one: $('one').value, bulk: $('bulk').value });
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.claude?.hot?.snapshot?.(snap); }
+function pushHist(){ hist.push(JSON.stringify(S)); if (hist.length > 150) hist.shift(); }
+
+const nm = id => names.get(id) ?? '?';
+const parseSizes = t => { const a = [...new Set((String(t).match(/\d+/g) || []).map(Number).filter(n => n > 0 && n < 100000))].sort((a, b) => b - a); return a.length ? a : [1]; };
+const planFor = n => parseSizes(S.sizes).filter(t => t < n);
+const started = () => !!S.houses;
+const target = () => S.plan[S.cur];
+const nextH = () => S.houses[S.cur + 1];
+const full = () => started() && nextH().length >= target();
+const finished = () => full() && S.cur === S.plan.length - 1;
+function wheelIds(){
+  if (!started()) return S.people.map(p => p.id);
+  if (finished()) return nextH().slice();
+  const nx = new Set(nextH());
+  return S.houses[S.cur].filter(id => !nx.has(id));
+}
+function lab(t){ const z = parseSizes(S.sizes); return t === 1 ? 'זוכה' : t === 2 ? 'גמר' : t === z[0] ? 'חצי גמר' : ''; }
+const houseName = t => `בית ${t}` + (lab(t) ? ` · ${lab(t)}` : '');
+const say = t => { $('msg').textContent = t; };
+const banner = h => { $('result').innerHTML = h; };
+
+/* ---------- sound ---------- */
+let ac = null, lastT = 0;
+function audio(){
+  if (S.muted) return null;
+  try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch (e) { ac = null; }
+  return ac;
+}
+function tone(f, at, len, vol, type){
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+  o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + len + 0.02);
+}
+function tick(){
+  phase ^= 1;
+  if (!reduce) { const p = $('ptr'); p.classList.remove('flick'); void p.getBoundingClientRect(); p.classList.add('flick'); }
+  const now = performance.now(); if (now - lastT < 40) return; lastT = now;
+  tone(1500, 0, 0.035, 0.05, 'square');
+}
+const ding = () => { tone(660, 0, 0.16, 0.12); tone(990, 0.1, 0.3, 0.12); };
+function fanfare(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.4, 0.12)); tone(1319, 0.55, 0.9, 0.1); }
+
+/* ---------- wheel drawing ---------- */
+const cv = $('wheel'), cx = cv.getContext('2d');
+let W = 0, lc = { k: '', a: [] };
+function size(){
+  const w = cv.clientWidth; if (!w) return;
+  W = w; const d = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(w * d); cv.height = Math.round(w * d); cx.setTransform(d, 0, 0, d, 0, 0);
+  lc.k = ''; draw();
+}
+const cidx = (i, n) => { let c = i % COLS.length; if (n > 1 && i === n - 1 && c === 0) c = 2; return c; };
+function fit(s, max){
+  if (cx.measureText(s).width <= max) return s;
+  let t = s; while (t.length > 1 && cx.measureText(t + '…').width > max) t = t.slice(0, -1);
+  return t + '…';
+}
+function hubText(){
+  if (!started()) { const p = planFor(S.people.length); return S.people.length > 1 && p.length ? String(p[0]) : ''; }
+  return finished() ? '' : String(target());
+}
+function draw(){
+  if (!W) return;
+  const ids = disp ? disp.ids : wheelIds(), hi = disp ? disp.hi : -1, n = ids.length;
+  const R = W / 2, rim = Math.max(12, R * 0.08), r = R - rim;
+  cx.clearRect(0, 0, W, W);
+  let g = cx.createLinearGradient(0, 0, W, W); g.addColorStop(0, '#a3416f'); g.addColorStop(1, '#3a0822');
+  cx.beginPath(); cx.arc(R, R, R, 0, TAU); cx.fillStyle = g; cx.fill();
+
+  cx.save(); cx.translate(R, R);
+  if (n === 0) { cx.beginPath(); cx.arc(0, 0, r, 0, TAU); cx.fillStyle = '#5a1640'; cx.fill(); }
+  else {
+    cx.save(); cx.rotate(rot - Math.PI / 2);
+    const a = TAU / n;
+    for (let i = 0; i < n; i++) {
+      cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, r, i * a, (i + 1) * a); cx.closePath();
+      cx.fillStyle = COLS[cidx(i, n)]; cx.fill();
+      if (hi >= 0 && i !== hi) { cx.fillStyle = 'rgba(42,6,25,.6)'; cx.fill(); }
+      if (n > 1 && n <= 240) { cx.strokeStyle = 'rgba(42,6,25,.35)'; cx.lineWidth = 1; cx.stroke(); }
+    }
+    const fs = n === 1 ? Math.min(r * 0.13, 40) : Math.min(r * 0.085, TAU * r * 0.62 / n * 0.62);
+    if (fs >= 6.5) {
+      cx.font = `500 ${fs.toFixed(1)}px Rubik, sans-serif`; cx.textBaseline = 'middle';
+      const key = ids.join(',') + '|' + fs.toFixed(1);
+      if (lc.k !== key) lc = { k: key, a: ids.map(id => fit(nm(id), n === 1 ? r * 1.4 : r * 0.64)) };
+      if (n > 1) {
+        cx.textAlign = 'right';
+        for (let i = 0; i < n; i++) {
+          cx.save(); cx.rotate((i + 0.5) * a);
+          cx.fillStyle = INKS[cidx(i, n)]; cx.globalAlpha = hi >= 0 && i !== hi ? 0.45 : 1;
+          cx.fillText(lc.a[i], r * 0.93, 0); cx.restore();
+        }
+      }
+    }
+    cx.restore();
+    if (n === 1) {
+      cx.font = `500 ${Math.min(r * 0.13, 40).toFixed(1)}px Rubik, sans-serif`;
+      cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = INKS[0];
+      cx.fillText(fit(nm(ids[0]), r * 1.4), 0, -r * 0.5);
+    }
+  }
+  cx.restore();
+  if (n === 0) {
+    cx.font = `500 ${Math.max(14, r * 0.07).toFixed(1)}px Rubik, sans-serif`;
+    cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#e8bfd1';
+    cx.fillText('הוסיפו משתתפים', R, R - r * 0.45);
+  }
+
+  g = cx.createRadialGradient(R - r * 0.35, R - r * 0.4, r * 0.05, R, R, r);
+  g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  cx.beginPath(); cx.arc(R, R, r, 0, TAU); cx.fillStyle = g; cx.fill();
+  cx.lineWidth = Math.max(2, rim * 0.18); cx.strokeStyle = '#2a0619'; cx.stroke();
+
+  const nb = 24, br = Math.max(2.5, rim * 0.22);
+  for (let k = 0; k < nb; k++) {
+    const an = k / nb * TAU, x = R + Math.cos(an) * (R - rim / 2), y = R + Math.sin(an) * (R - rim / 2), lit = (k + phase) % 2 === 0;
+    if (lit) { cx.beginPath(); cx.arc(x, y, br * 1.8, 0, TAU); cx.fillStyle = 'rgba(255,201,40,.3)'; cx.fill(); }
+    cx.beginPath(); cx.arc(x, y, br, 0, TAU); cx.fillStyle = lit ? '#fff1b8' : '#7c2a56'; cx.fill();
+  }
+
+  const hr = Math.max(20, r * 0.17);
+  g = cx.createLinearGradient(R - hr, R - hr, R + hr, R + hr); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#e09c00');
+  cx.beginPath(); cx.arc(R, R, hr, 0, TAU); cx.fillStyle = g; cx.fill();
+  cx.lineWidth = 3; cx.strokeStyle = '#2a0619'; cx.stroke();
+  const ht = hubText();
+  if (ht) {
+    cx.fillStyle = '#2a0619'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.font = `${(hr * (ht.length > 2 ? 0.7 : 0.9)).toFixed(1)}px "Secular One", Rubik, sans-serif`;
+    cx.fillText(ht, R, R + hr * 0.06);
+  }
+}
+
+function animate(ids, w, done){
+  const n = ids.length, a = TAU / n;
+  const want = (w + 0.15 + r01() * 0.7) * a;
+  const r0 = rot, delta = ((-want - r0) % TAU + TAU) % TAU;
+  const total = delta + (reduce ? 1 : 5 + rnd(3)) * TAU;
+  const dur = reduce ? 700 : 5000 + rnd(1400);
+  const seg = x => Math.floor((((-x) % TAU) + TAU) % TAU / a);
+  let t0 = null, last = seg(r0);
+  function frame(now){
+    if (t0 === null) t0 = now;
+    const t = Math.min(1, (now - t0) / dur), e = 1 - (1 - t) ** 4;
+    rot = r0 + total * e;
+    const s = seg(rot); if (s !== last) { last = s; tick(); }
+    draw();
+    if (t < 1) requestAnimationFrame(frame); else { rot %= TAU; done(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- actions ---------- */
+function clearDisp(){ clearTimeout(dispT); disp = null; }
+function startDraw(){
+  const n = S.people.length;
+  if (n < 2) { banner('<span class="muted">צריך לפחות שני משתתפים כדי להגריל</span>'); return false; }
+  const plan = planFor(n);
+  if (!plan.length) { banner('<span class="muted">כל הבתים גדולים ממספר המשתתפים. שנו את גודל הבתים.</span>'); return false; }
+  pushHist();
+  S.plan = plan; S.houses = [S.people.map(p => p.id), []]; S.cur = 0; S.sample = false; view = null;
+  return true;
+}
+function announce(ids){
+  const t = target();
+  if (finished() && t === 1) { banner(`<b>${esc(nm(ids[0]))}</b> זוכה בהגרלה!`); fanfare(); confetti(); }
+  else if (finished()) { banner(`<b>${ids.length === 1 ? esc(nm(ids[0])) : ids.length + ' נבחרו'}</b> ההגרלה הסתיימה`); fanfare(); confetti(); }
+  else { banner(`<b>${ids.length === 1 ? esc(nm(ids[0])) : ids.length + ' נבחרו'}</b> ${ids.length === 1 ? 'עולה' : 'עולים'} לבית ${t}`); ding(); }
+}
+function spin(){
+  audio();
+  if (!started() && !startDraw()) return;
+  clearDisp();
+  const ids = wheelIds(), w = rnd(ids.length);
+  spinning = true; render();
+  banner('<span class="muted">הגלגל מסתובב…</span>');
+  animate(ids, w, () => {
+    spinning = false; pushHist();
+    const id = ids[w]; nextH().push(id); fresh = [id];
+    disp = { ids, hi: w }; dispT = setTimeout(() => { disp = null; draw(); }, 1800);
+    announce([id]); render();
+  });
+}
+function advance(){
+  if (!full() || finished()) return;
+  clearDisp(); pushHist();
+  S.cur++; S.houses.push([]); view = null; rot = 0;
+  banner(`<b>בית ${S.plan[S.cur - 1]} על הגלגל</b> מגרילים ${target()} שיעלו לבית הבא`);
+  ding(); render();
+}
+function go(){
+  if (spinning || (started() && finished())) return;
+  if (full()) advance(); else spin();
+}
+function restart(){
+  if (spinning) return;
+  clearDisp(); pushHist();
+  S.houses = null; S.plan = null; S.cur = 0; view = null; fresh = []; rot = 0;
+  banner('<span class="muted">אותם משתתפים, הגרלה חדשה. אפשר לערוך את הרשימה.</span>'); render();
+}
+function undo(){
+  if (spinning || !hist.length) return;
+  clearDisp();
+  const keep = { muted: S.muted, sizes: S.sizes };
+  S = JSON.parse(hist.pop()); S.muted = keep.muted; if (!S.houses) S.sizes = keep.sizes;
+  view = null; fresh = [];
+  banner('<span class="muted">הפעולה האחרונה בוטלה</span>'); render();
+}
+function addNames(list){
+  const clean = list.map(s => s.trim().replace(/\s+/g, ' ').slice(0, 60)).filter(Boolean);
+  if (!clean.length) return false;
+  pushHist();
+  const wasSample = S.sample; if (S.sample) { S.people = []; S.sample = false; }
+  const have = new Set(S.people.map(p => p.name)); let add = 0, dup = 0;
+  for (const n of clean) { if (have.has(n)) { dup++; continue; } have.add(n); S.people.push({ id: S.nid++, name: n }); add++; }
+  say([wasSample ? 'שמות הדוגמה הוסרו.' : '', add === 1 ? 'נוסף שם אחד.' : add ? `נוספו ${add} שמות.` : '', dup === 1 ? 'שם אחד כבר היה ברשימה.' : dup ? `${dup} שמות כבר היו ברשימה.` : ''].filter(Boolean).join(' '));
+  render(); return true;
+}
+function report(){
+  const L = ['תוצאות ההגרלה'];
+  for (let k = S.houses.length - 1; k >= 1; k--) { const t = S.plan[k - 1], m = S.houses[k]; if (m.length) L.push(`${houseName(t)}: ${m.map(nm).join(', ')}`); }
+  L.push(`כל המשתתפים (${S.houses[0].length}): ${S.houses[0].map(nm).join(', ')}`);
+  return L.join('\n');
+}
+
+/* ---------- confetti ---------- */
+function confetti(){
+  if (reduce) return;
+  const c = $('fx'), x = c.getContext('2d'), d = Math.min(window.devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+  c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0);
+  const P = Array.from({ length: 170 }, () => ({ x: Math.random() * w, y: -20 - Math.random() * h * 0.6, vx: (Math.random() - 0.5) * 2.4, vy: 2 + Math.random() * 3, s: 7 + Math.random() * 7, r: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.3, c: COLS[Math.floor(Math.random() * COLS.length)] }));
+  let t0 = null;
+  (function f(now){
+    if (t0 === null) t0 = now;
+    x.clearRect(0, 0, w, h);
+    for (const p of P) { p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+    if (now - t0 < 4800) requestAnimationFrame(f); else x.clearRect(0, 0, w, h);
+  })(performance.now());
+}
+
+/* ---------- render ---------- */
+function render(){
+  names = new Map(S.people.map(p => [p.id, p.name]));
+  const st = started(), fu = full(), fin = finished();
+  const N = st ? S.houses[0].length : S.people.length;
+  const plan = st ? S.plan : planFor(N);
+  const z = parseSizes(S.sizes);
+
+  const items = [{ k: 0, t: N, cap: 'כולם', lab: 'משתתפים' }].concat(z.map(t => { const p = plan.indexOf(t); return { k: p < 0 ? -1 : p + 1, t, cap: 'בית', lab: lab(t) }; }));
+  $('track').innerHTML = items.map((h, i) => {
+    let cls = '', sub = h.lab, bar = '', has = false;
+    if (h.k < 0) { cls = 'skip'; sub = 'דילוג'; }
+    else if (!st) { cls = h.k === 0 ? 'cur' : h.k === 1 ? 'fill' : ''; has = h.k === 0 && N > 0; }
+    else {
+      const m = S.houses[h.k]; has = !!(m && m.length);
+      if (h.k < S.cur) cls = 'done';
+      else if (h.k === S.cur) cls = 'cur';
+      else if (h.k === S.cur + 1) { cls = fin && h.t === 1 ? 'win' : 'fill'; if (cls === 'fill') { sub = `${m.length}/${h.t}`; bar = `<span class="bar"><i style="width:${Math.round(m.length / h.t * 100)}%"></i></span>`; } }
+    }
+    return `<li class="h ${cls}" style="--i:${i}"><button type="button" data-k="${h.k}"${has ? '' : ' disabled'}><span class="cap">${h.cap}</span><b class="num">${h.t}</b><span class="lab">${esc(sub)}</span>${bar}</button></li>`;
+  }).join('');
+
+  let status;
+  if (!st) status = N < 2 ? 'הוסיפו לפחות שני משתתפים כדי להתחיל.' : plan.length ? `${N} משתתפים על הגלגל. כל סיבוב מעלה משתתף אחד לבית ${plan[0]}.` : 'כל הבתים גדולים ממספר המשתתפים.';
+  else if (fin) status = target() === 1 ? `ההגרלה הסתיימה. ${nm(nextH()[0])} זוכה.` : 'ההגרלה הסתיימה.';
+  else if (fu) status = `בית ${target()} מלא. לחצו "מעבר לבית ${target()}" כדי להגריל בו.`;
+  else { const left = target() - nextH().length; status = `מגרילים מ${S.cur ? 'בית ' + S.plan[S.cur - 1] : 'כל המשתתפים'} לבית ${target()}. ${left === 1 ? 'נותר מקום אחד' : `נותרו ${left} מקומות`}.`; }
+  $('status').textContent = status;
+
+  const v = view !== null && (st ? S.houses[view] : view === 0) ? view : null;
+  $('viewer').hidden = v === null;
+  $('setup').hidden = v !== null || st;
+  $('draw').hidden = v !== null || !st || fin;
+  $('done').hidden = v !== null || !fin;
+
+  if (v !== null) {
+    const mem = st ? S.houses[v] : S.people.map(p => p.id);
+    const up = st && S.houses[v + 1] ? new Set(S.houses[v + 1]) : new Set();
+    const t = v === 0 ? 0 : S.plan[v - 1];
+    $('vtitle').textContent = v === 0 ? `כל המשתתפים · ${mem.length}` : `${houseName(t)} · ${mem.length}`;
+    $('vlist').innerHTML = mem.map(id => up.has(id) ? `<li class="up">${esc(nm(id))}<span class="tag">עלה לבית הבא</span></li>` : `<li>${esc(nm(id))}</li>`).join('');
+  }
+  if (!st) {
+    $('count').textContent = `· ${S.people.length}`;
+    $('sample').hidden = !S.sample;
+    $('people').innerHTML = S.people.map(p => `<li><span>${esc(p.name)}</span><button type="button" data-id="${p.id}" aria-label="הסרת ${esc(p.name)}">×</button></li>`).join('');
+    $('clear').disabled = !S.people.length;
+    const sel = new Set(z);
+    $('sizes').innerHTML = [...new Set([...CUBES, ...z])].sort((a, b) => b - a).map(t => `<button type="button" data-t="${t}" aria-pressed="${sel.has(t)}"${t === 1 ? ' disabled' : ''} aria-label="בית ${t}">${t}</button>`).join('');
+    $('sizedef').disabled = S.sizes === DEFSIZES;
+  } else if (!fin) {
+    const t = target(), mem = nextH(), fi = new Map(fresh.map((id, j) => [id, j]));
+    $('dtitle').textContent = `עולים ל${houseName(t)}`;
+    $('dsub').textContent = `מגרילים ${t} מתוך ${S.houses[S.cur].length} ${S.cur ? 'שבבית ' + S.plan[S.cur - 1] : 'המשתתפים'}.`;
+    $('slots').innerHTML = Array.from({ length: t }, (_, i) => {
+      const id = mem[i];
+      if (id === undefined) return `<li><span class="n">${i + 1}</span></li>`;
+      const j = fi.get(id);
+      return `<li class="on${j !== undefined ? ' new' : ''}"${j !== undefined ? ` style="animation-delay:${Math.min(j, 40) * 70}ms"` : ''}><span class="n">${i + 1}</span><span class="nm">${esc(nm(id))}</span></li>`;
+    }).join('');
+    const left = wheelIds();
+    $('left').textContent = `· ${left.length}`;
+    $('onwheel').innerHTML = left.map(id => `<li>${esc(nm(id))}</li>`).join('');
+  } else {
+    const w = nextH(), last = S.houses[S.cur];
+    $('champcap').textContent = w.length === 1 ? 'הזוכה בהגרלה' : 'הזוכים בהגרלה';
+    $('champ').textContent = w.map(nm).join(', ');
+    $('finals').textContent = target() === 1 && last.length === 2 ? `הגמר: ${last.map(nm).join(' מול ')}` : '';
+  }
+  fresh = [];
+
+  const goB = $('go');
+  goB.textContent = fin ? 'יש זוכה!' : spinning ? 'מסתובב…' : fu ? `מעבר לבית ${target()}` : 'התחלה';
+  goB.disabled = spinning || fin || (!st && N < 2);
+  $('undo').disabled = spinning || !hist.length;
+  $('copy').disabled = !st;
+  $('reset').disabled = spinning;
+  $('sound').textContent = S.muted ? 'צליל כבוי' : 'צליל פועל';
+  $('sound').setAttribute('aria-pressed', String(!S.muted));
+  cv.setAttribute('aria-label', `גלגל ההגרלה עם ${wheelIds().length} שמות`);
+  save(); draw();
+}
+
+/* ---------- events ---------- */
+$('go').onclick = go;
+$('undo').onclick = undo;
+$('again').onclick = restart;
+$('reset').onclick = restart;
+$('addf').onsubmit = e => { e.preventDefault(); if (addNames([$('one').value])) $('one').value = ''; $('one').focus(); };
+$('bulkb').onclick = () => { if (addNames($('bulk').value.split(/[\n,;\t]+/))) $('bulk').value = ''; };
+$('people').onclick = e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  pushHist(); S.people = S.people.filter(p => p.id !== +b.dataset.id); say(''); render();
+};
+$('clear').onclick = () => { pushHist(); S.people = []; S.sample = false; say('הרשימה נוקתה. אפשר לבטל עם "ביטול פעולה".'); render(); };
+$('sizes').onclick = e => {
+  const b = e.target.closest('button[data-t]'); if (!b || b.disabled) return;
+  const t = +b.dataset.t, z = new Set(parseSizes(S.sizes));
+  if (z.has(t)) z.delete(t); else z.add(t);
+  z.add(1); S.sizes = [...z].sort((a, b) => b - a).join(', ');
+  render(); $('sizes').querySelector(`[data-t="${t}"]`)?.focus();
+};
+$('sizedef').onclick = () => { S.sizes = DEFSIZES; render(); };
+$('sound').onclick = () => { S.muted = !S.muted; render(); if (!S.muted) ding(); };
+$('full').onclick = () => {
+  try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); p?.catch?.(() => banner('<span class="muted">מסך מלא לא זמין כאן</span>')); }
+  catch (e) { banner('<span class="muted">מסך מלא לא זמין כאן</span>'); }
+};
+$('copy').onclick = async () => {
+  if (!started()) return;
+  const t = report(), f = $('copyfb');
+  try { await navigator.clipboard.writeText(t); f.hidden = true; banner('<span class="muted">התוצאות הועתקו</span>'); }
+  catch (e) { f.hidden = false; f.value = t; f.focus(); f.select(); banner('<span class="muted">סמנו והעתיקו את התוצאות מהתיבה</span>'); }
+};
+$('track').onclick = e => {
+  const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return;
+  view = +b.dataset.k; render();
+  if (innerWidth <= 860) $('viewer').scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+};
+$('vclose').onclick = () => { view = null; render(); };
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || e.repeat || /^(INPUT|TEXTAREA|BUTTON|SUMMARY|SELECT|A)$/.test(e.target.tagName)) return;
+  e.preventDefault(); go();
+});
+setInterval(() => { if (!spinning && !reduce && !document.hidden) { phase ^= 1; draw(); } }, 800);
+
+function boot(d){
+  d = d || {};
+  S = d.s && Array.isArray(d.s.people) ? d.s : (load() || def());
+  if (S.houses && (!Array.isArray(S.plan) || S.houses.length !== S.cur + 2)) { S.houses = null; S.plan = null; S.cur = 0; }
+  if (typeof S.sizes !== 'string') S.sizes = DEFSIZES;
+  if (!parseSizes(S.sizes).includes(1)) S.sizes = parseSizes(S.sizes).concat(1).join(', ');
+  if (d.one) $('one').value = d.one;
+  if (d.bulk) $('bulk').value = d.bulk;
+  const ro = new ResizeObserver(size); ro.observe(cv);
+  document.fonts?.ready.then(() => { lc.k = ''; draw(); });
+  banner('<span class="muted">לחצו "התחלה" או על מקש הרווח</span>');
+  render();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

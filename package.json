@@ -1,0 +1,12 @@
+{
+  "name": "galgal-ha-mazal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "גלגל הגרלה בשלבים: 30, 15, 8, 4, 2, 1",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
