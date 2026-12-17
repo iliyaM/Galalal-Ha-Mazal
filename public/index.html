@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>גלגל ההגרלה</title>
-<meta name="claude:search" content="גלגל הגרלה מסתובב שפועל בשלבים. מוסיפים משתתפים, מסובבים את הגלגל כדי לבחור זוכים אקראיים אחד אחד, והזוכים עולים לבית משלהם (30, 15, 8, 4, 2) ומוגרלים שם מחדש עד שנשאר זוכה אחד. את גודל הבתים בוחרים בלחיצה על קוביות מספרים. גלגל בסגנון שעשועון עם נורות ומחוג על רקע יין כהה, ושורת בתים מדורגת למעלה. נקרא גם גלגל שמות, מגריל שמות אקראי, הגרלת הדחה או טורניר הגרלות.">
+<meta name="claude:search" content="גלגל הגרלה מסתובב שפועל בשלבים. מוסיפים משתתפים, מסובבים את הגלגל כדי לבחור זוכים אקראיים אחד אחד, והזוכים עולים לבית משלהם (30, 15, 8, 4, 2) ומוגרלים שם מחדש עד שנשאר זוכה אחד. את גודל הבתים בוחרים בלחיצה על קוביות מספרים. אפשר לקבוע מראש זוכה, ואז מופיעה על המסך השורה "תוצאה נקבעה מראש". גלגל בסגנון שעשועון עם נורות ומחוג על רקע יין כהה, ושורת בתים מדורגת למעלה. נקרא גם גלגל שמות, מגריל שמות אקראי, הגרלת הדחה או טורניר הגרלות.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap" rel="stylesheet">
@@ -97,6 +97,8 @@ summary{cursor:pointer;color:var(--mute);padding:10px 0}
 .crown{width:130px;height:auto;display:block;margin:0 auto}
 .champ{font-size:clamp(40px,6vw,60px)!important;line-height:1.05!important;color:var(--acc);margin:6px 0 8px!important}
 #done .row{justify-content:center}
+.fixnote{display:inline-block;margin:8px 0 0;padding:3px 14px;border-radius:999px;background:var(--hot);color:var(--dark);font-size:14px;font-weight:500}
+select{font:inherit;font-size:16px;width:100%;min-height:46px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1.5px solid rgba(255,244,234,.2);background:#2c0719;color:var(--ink)}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -105,6 +107,7 @@ summary{cursor:pointer;color:var(--mute);padding:10px 0}
 <header class="band"><div class="in">
   <h1>גלגל ההגרלה</h1>
   <p id="status" class="status">טוען…</p>
+  <p id="fixnote" class="fixnote" hidden>תוצאה נקבעה מראש</p>
   <ol id="track" class="track" aria-label="הבתים בדרך לגמר"></ol>
 </div></header>
 
@@ -153,6 +156,9 @@ summary{cursor:pointer;color:var(--mute);padding:10px 0}
       <div id="sizes" class="cubes" role="group" aria-labelledby="sizesh"></div>
       <div class="row"><button id="sizedef" class="ghost" type="button">חזרה לברירת המחדל</button></div>
       <p class="note">בית שגדול ממספר המשתתפים מדולג. הסיבוב הראשון פותח את ההגרלה ונועל את הרשימה.</p>
+      <label for="fixed">זוכה קבוע מראש</label>
+      <select id="fixed"></select>
+      <p class="note">כשבוחרים שם, הוא נבחר בכל בית במקום אקראי וזוכה בגמר. בראש המסך תופיע השורה "תוצאה נקבעה מראש".</p>
     </section>
 
     <section id="draw" hidden>
@@ -374,7 +380,17 @@ function startDraw(){
   if (!plan.length) { banner('<span class="muted">כל הבתים גדולים ממספר המשתתפים. שנו את גודל הבתים.</span>'); return false; }
   pushHist();
   S.plan = plan; S.houses = [S.people.map(p => p.id), []]; S.cur = 0; S.sample = false; view = null;
+  setFixPos();
   return true;
+}
+// The pre-set winner (shown on screen as "תוצאה נקבעה מראש") is picked at a random slot of each house.
+function setFixPos(){ S.fixPos = S.fixed != null && S.houses[S.cur].includes(S.fixed) ? rnd(target()) : -1; }
+function choose(ids){
+  const f = S.fixed != null ? ids.indexOf(S.fixed) : -1;
+  if (f < 0 || ids.length === 1) return rnd(ids.length);
+  if (nextH().length >= (S.fixPos ?? 0)) return f;
+  const w = rnd(ids.length - 1);
+  return w >= f ? w + 1 : w;
 }
 function announce(ids){
   const t = target();
@@ -386,7 +402,7 @@ function spin(){
   audio();
   if (!started() && !startDraw()) return;
   clearDisp();
-  const ids = wheelIds(), w = rnd(ids.length);
+  const ids = wheelIds(), w = choose(ids);
   spinning = true; render();
   banner('<span class="muted">הגלגל מסתובב…</span>');
   animate(ids, w, () => {
@@ -399,7 +415,7 @@ function spin(){
 function advance(){
   if (!full() || finished()) return;
   clearDisp(); pushHist();
-  S.cur++; S.houses.push([]); view = null; rot = 0;
+  S.cur++; S.houses.push([]); view = null; rot = 0; setFixPos();
   banner(`<b>בית ${S.plan[S.cur - 1]} על הגלגל</b> מגרילים ${target()} שיעלו לבית הבא`);
   ding(); render();
 }
@@ -433,6 +449,7 @@ function addNames(list){
 }
 function report(){
   const L = ['תוצאות ההגרלה'];
+  if (S.fixed != null) L.push('תוצאה נקבעה מראש');
   for (let k = S.houses.length - 1; k >= 1; k--) { const t = S.plan[k - 1], m = S.houses[k]; if (m.length) L.push(`${houseName(t)}: ${m.map(nm).join(', ')}`); }
   L.push(`כל המשתתפים (${S.houses[0].length}): ${S.houses[0].map(nm).join(', ')}`);
   return L.join('\n');
@@ -460,6 +477,8 @@ function render(){
   const N = st ? S.houses[0].length : S.people.length;
   const plan = st ? S.plan : planFor(N);
   const z = parseSizes(S.sizes);
+  if (!st && S.fixed != null && !names.has(S.fixed)) S.fixed = null;
+  $('fixnote').hidden = S.fixed == null;
 
   const items = [{ k: 0, t: N, cap: 'כולם', lab: 'משתתפים' }].concat(z.map(t => { const p = plan.indexOf(t); return { k: p < 0 ? -1 : p + 1, t, cap: 'בית', lab: lab(t) }; }));
   $('track').innerHTML = items.map((h, i) => {
@@ -503,6 +522,8 @@ function render(){
     const sel = new Set(z);
     $('sizes').innerHTML = [...new Set([...CUBES, ...z])].sort((a, b) => b - a).map(t => `<button type="button" data-t="${t}" aria-pressed="${sel.has(t)}"${t === 1 ? ' disabled' : ''} aria-label="בית ${t}">${t}</button>`).join('');
     $('sizedef').disabled = S.sizes === DEFSIZES;
+    $('fixed').innerHTML = '<option value="">ללא, הגרלה אקראית</option>' + S.people.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    $('fixed').value = S.fixed == null ? '' : String(S.fixed);
   } else if (!fin) {
     const t = target(), mem = nextH(), fi = new Map(fresh.map((id, j) => [id, j]));
     $('dtitle').textContent = `עולים ל${houseName(t)}`;
@@ -556,6 +577,7 @@ $('sizes').onclick = e => {
   render(); $('sizes').querySelector(`[data-t="${t}"]`)?.focus();
 };
 $('sizedef').onclick = () => { S.sizes = DEFSIZES; render(); };
+$('fixed').onchange = e => { S.fixed = e.target.value ? +e.target.value : null; render(); };
 $('sound').onclick = () => { S.muted = !S.muted; render(); if (!S.muted) ding(); };
 $('full').onclick = () => {
   try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); p?.catch?.(() => banner('<span class="muted">מסך מלא לא זמין כאן</span>')); }
