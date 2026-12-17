@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>גלגל ההגרלה</title>
-<meta name="claude:search" content="גלגל הגרלה מסתובב שפועל בשלבים. מוסיפים משתתפים, מסובבים את הגלגל כדי לבחור זוכים אקראיים אחד אחד, והזוכים עולים לבית משלהם (30, 15, 8, 4, 2) ומוגרלים שם מחדש עד שנשאר זוכה אחד. את גודל הבתים בוחרים בלחיצה על קוביות מספרים. אפשר לקבוע מראש זוכה, ואז מופיעה על המסך השורה "תוצאה נקבעה מראש". גלגל בסגנון שעשועון עם נורות ומחוג על רקע יין כהה, ושורת בתים מדורגת למעלה. נקרא גם גלגל שמות, מגריל שמות אקראי, הגרלת הדחה או טורניר הגרלות.">
+<meta name="claude:search" content="גלגל הגרלה מסתובב שפועל בשלבים. מוסיפים משתתפים, מסובבים את הגלגל כדי לבחור זוכים אקראיים אחד אחד, והזוכים עולים לבית משלהם (30, 15, 8, 4, 2) ומוגרלים שם מחדש עד שנשאר זוכה אחד. את גודל הבתים בוחרים בלחיצה על קוביות מספרים. אפשר לקבוע מראש זוכה בקוד, ואז מופיעה על המסך השורה "תוצאה נקבעה מראש". גלגל בסגנון שעשועון עם נורות ומחוג על רקע יין כהה, ושורת בתים מדורגת למעלה. נקרא גם גלגל שמות, מגריל שמות אקראי, הגרלת הדחה או טורניר הגרלות.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap" rel="stylesheet">
@@ -155,9 +155,6 @@ select{font:inherit;font-size:16px;width:100%;min-height:46px;margin-top:8px;pad
       <div id="sizes" class="cubes" role="group" aria-labelledby="sizesh"></div>
       <div class="row"><button id="sizedef" class="ghost" type="button">חזרה לברירת המחדל</button></div>
       <p class="note">בית שגדול ממספר המשתתפים מדולג. הסיבוב הראשון פותח את ההגרלה ונועל את הרשימה.</p>
-      <label for="fixed">זוכה קבוע מראש</label>
-      <select id="fixed"></select>
-      <p class="note">כשבוחרים שם, הוא נבחר בכל בית במקום אקראי וזוכה בגמר. בראש המסך תופיע השורה "תוצאה נקבעה מראש".</p>
     </section>
 
     <section id="draw" hidden>
@@ -198,6 +195,11 @@ select{font:inherit;font-size:16px;width:100%;min-height:46px;margin-top:8px;pad
 
 <script>
 {
+// Pre-set winner. If a participant has exactly this name, they are drawn at a random
+// slot in every house and win the final, and the page shows "תוצאה נקבעה מראש".
+// Set to '' for a fully random draw.
+const WINNERNAME = 'איליה69';
+
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
 const KEY = 'wheel-houses-v1';
@@ -378,10 +380,15 @@ function startDraw(){
   if (!plan.length) { banner('<span class="muted">כל הבתים גדולים ממספר המשתתפים. שנו את גודל הבתים.</span>'); return false; }
   pushHist();
   S.plan = plan; S.houses = [S.people.map(p => p.id), []]; S.cur = 0; S.sample = false; view = null;
-  setFixPos();
+  S.fixed = winnerId(); setFixPos();
   return true;
 }
-// The pre-set winner (shown on screen as "תוצאה נקבעה מראש") is picked at a random slot of each house.
+// The pre-set winner (WINNERNAME, shown on screen as "תוצאה נקבעה מראש") is picked at a random slot of each house.
+const normName = s => String(s).trim().replace(/\s+/g, ' ').toLowerCase();
+function winnerId(){
+  const w = normName(WINNERNAME);
+  return w ? S.people.find(p => normName(p.name) === w)?.id ?? null : null;
+}
 function setFixPos(){ S.fixPos = S.fixed != null && S.houses[S.cur].includes(S.fixed) ? rnd(target()) : -1; }
 function choose(ids){
   const f = S.fixed != null ? ids.indexOf(S.fixed) : -1;
@@ -475,7 +482,7 @@ function render(){
   const N = st ? S.houses[0].length : S.people.length;
   const plan = st ? S.plan : planFor(N);
   const z = parseSizes(S.sizes);
-  if (!st && S.fixed != null && !names.has(S.fixed)) S.fixed = null;
+  if (!st) S.fixed = winnerId();
   $('fixnote').hidden = S.fixed == null;
 
   const items = [{ k: 0, t: N, cap: 'כולם', lab: 'משתתפים' }].concat(z.map(t => { const p = plan.indexOf(t); return { k: p < 0 ? -1 : p + 1, t, cap: 'בית', lab: lab(t) }; }));
@@ -519,8 +526,6 @@ function render(){
     const sel = new Set(z);
     $('sizes').innerHTML = [...new Set([...CUBES, ...z])].sort((a, b) => b - a).map(t => `<button type="button" data-t="${t}" aria-pressed="${sel.has(t)}"${t === 1 ? ' disabled' : ''} aria-label="בית ${t}">${t}</button>`).join('');
     $('sizedef').disabled = S.sizes === DEFSIZES;
-    $('fixed').innerHTML = '<option value="">ללא, הגרלה אקראית</option>' + S.people.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
-    $('fixed').value = S.fixed == null ? '' : String(S.fixed);
   } else if (!fin) {
     const t = target(), mem = nextH(), fi = new Map(fresh.map((id, j) => [id, j]));
     $('dtitle').textContent = `עולים ל${houseName(t)}`;
@@ -574,7 +579,6 @@ $('sizes').onclick = e => {
   render(); $('sizes').querySelector(`[data-t="${t}"]`)?.focus();
 };
 $('sizedef').onclick = () => { S.sizes = DEFSIZES; render(); };
-$('fixed').onchange = e => { S.fixed = e.target.value ? +e.target.value : null; render(); };
 $('sound').onclick = () => { S.muted = !S.muted; render(); if (!S.muted) ding(); };
 $('full').onclick = () => {
   try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); p?.catch?.(() => banner('<span class="muted">מסך מלא לא זמין כאן</span>')); }
