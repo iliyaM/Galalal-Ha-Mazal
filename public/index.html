@@ -18,11 +18,14 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial
 .band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .in{max-width:1240px;margin-inline:auto}
 header{padding-top:clamp(18px,3vw,32px)}
+header .in{display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:24px}
+.htext{flex:1 1 0;min-width:0}
+#reset{flex:none;order:2;margin-inline-start:auto}
 h1,h2,h3,.num,.big{font-family:"Secular One",Rubik,sans-serif;font-weight:400}
 h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0}
 .status{margin:6px 0 0;color:var(--mute);font-size:17px}
 
-.track{list-style:none;margin:0;padding:16px 0 8px;display:flex;align-items:flex-end;gap:8px;overflow-x:auto}
+.track{order:3;flex:1 1 100%;list-style:none;margin:0;padding:16px 0 8px;display:flex;align-items:flex-end;gap:8px;overflow-x:auto}
 .h{flex:1 0 66px;margin-bottom:calc(var(--i) * 5px)}
 .h button{position:relative;isolation:isolate;display:grid;justify-items:center;width:100%;min-height:0;padding:24px 4px 10px;border-radius:0 0 10px 10px;background:none;color:var(--mute);--hb:var(--bg2)}
 .h button::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--hb);border-radius:0 0 10px 10px;clip-path:polygon(50% 0,100% 20px,100% 100%,0 100%,0 20px)}
@@ -98,22 +101,48 @@ summary{cursor:pointer;color:var(--mute);padding:10px 0}
 .champ{font-size:clamp(40px,6vw,60px)!important;line-height:1.05!important;color:var(--acc);margin:6px 0 8px!important}
 #done .row{justify-content:center}
 .fixnote{display:inline-block;margin:8px 0 0;padding:3px 14px;border-radius:999px;background:var(--hot);color:var(--dark);font-size:14px;font-weight:500}
-select{font:inherit;font-size:16px;width:100%;min-height:46px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1.5px solid rgba(255,244,234,.2);background:#2c0719;color:var(--ink)}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+/* Desktop: everything fits in one screen; the wheel sizes to the height left and the panel scrolls inside. */
+@media (min-width:861px) and (min-height:560px){
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  header{flex:none;padding-top:14px}
+  h1{font-size:clamp(30px,3.2vw,44px)}
+  header .in{flex-wrap:nowrap}
+  .htext{flex:0 1 300px;min-width:220px}
+  .track{order:2;flex:1 1 0;min-width:0;gap:6px;padding:2px 0 0}
+  .h{flex-basis:46px;margin-bottom:calc(var(--i) * 3px)}
+  .h button{padding:20px 4px 6px}
+  .num{font-size:26px}
+  #reset{order:3}
+  main{flex:1;min-height:0;padding-block:10px 14px}
+  main>.in{height:100%}
+  .stage{grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .wheelcol{min-height:0;display:flex;flex-direction:column;align-items:center}
+  .wslot{flex:1 1 0;min-height:0;width:100%;container-type:size;display:flex;align-items:center;justify-content:center}
+  .wbox{width:min(100cqw, 100cqh - 54px, 640px)}
+  .result{margin:4px 0 2px}
+  .sub{margin-top:10px}
+  .panel{min-height:0;overflow-y:auto}
+  .chips{max-height:none}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="band"><div class="in">
-  <h1>גלגל ההגרלה</h1>
-  <p id="status" class="status">טוען…</p>
-  <p id="fixnote" class="fixnote" hidden>תוצאה נקבעה מראש</p>
+  <div class="htext">
+    <h1>גלגל ההגרלה</h1>
+    <p id="status" class="status">טוען…</p>
+    <p id="fixnote" class="fixnote" hidden>תוצאה נקבעה מראש</p>
+  </div>
   <ol id="track" class="track" aria-label="הבתים בדרך לגמר"></ol>
+  <button id="reset" class="ghost" type="button" hidden>הגרלה חדשה</button>
 </div></header>
 
 <main class="band"><div class="in stage">
   <section class="wheelcol" aria-label="הגלגל">
-    <div class="wbox">
+    <div class="wslot"><div class="wbox">
       <svg id="ptr" class="ptr" viewBox="0 0 46 60" aria-hidden="true">
         <path d="M23 58 L8 27 A17 17 0 1 1 38 27 Z" fill="#ffc928"/>
         <path d="M23 58 L38 27 A17 17 0 0 0 23 2 Z" fill="#d99c00"/>
@@ -121,7 +150,7 @@ select{font:inherit;font-size:16px;width:100%;min-height:46px;margin-top:8px;pad
         <circle cx="23" cy="19" r="6" fill="#2a0619"/>
       </svg>
       <canvas id="wheel" role="img" aria-label="גלגל ההגרלה"></canvas>
-    </div>
+    </div></div>
     <div id="result" class="result" aria-live="polite"></div>
     <div class="ctl">
       <button id="go" class="big" type="button">התחלה</button>
@@ -163,7 +192,6 @@ select{font:inherit;font-size:16px;width:100%;min-height:46px;margin-top:8px;pad
       <ol id="slots" class="slots"></ol>
       <h3>על הגלגל <span id="left"></span></h3>
       <ul id="onwheel" class="chips small"></ul>
-      <div class="row"><button id="reset" class="ghost" type="button">התחלה מחדש</button></div>
     </section>
 
     <section id="done" hidden>
@@ -205,7 +233,7 @@ const TAU = Math.PI * 2;
 const KEY = 'wheel-houses-v1';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COLS = ['#ffc928','#ff5a5f','#2ec4b6','#5b8cff','#ff8a3d','#c86bfa','#3dd6f5','#ff7eb6'];
-const CUBES = [100, 80, 64, 60, 50, 40, 32, 30, 25, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
+const CUBES = [30, 25, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
 const DEFSIZES = '30, 15, 8, 4, 2, 1';
 const INKS = ['#2a0619','#2a0619','#2a0619','#ffffff','#2a0619','#ffffff','#2a0619','#2a0619'];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -553,6 +581,7 @@ function render(){
   $('undo').disabled = spinning || !hist.length;
   $('copy').disabled = !st;
   $('reset').disabled = spinning;
+  $('reset').hidden = !st;
   $('sound').textContent = S.muted ? 'צליל כבוי' : 'צליל פועל';
   $('sound').setAttribute('aria-pressed', String(!S.muted));
   cv.setAttribute('aria-label', `גלגל ההגרלה עם ${wheelIds().length} שמות`);
