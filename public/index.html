@@ -148,7 +148,6 @@ select{font:inherit;font-size:16px;width:100%;min-height:46px;margin-top:8px;pad
         <button id="bulkb" type="button">הוספת כל השמות</button>
       </details>
       <p id="msg" class="msg" aria-live="polite"></p>
-      <p id="sample" class="note">אלה שמות לדוגמה. הם יוסרו ברגע שתוסיפו את השמות שלכם.</p>
       <ul id="people" class="chips"></ul>
       <div class="row"><button id="clear" class="ghost" type="button">ניקוי הרשימה</button></div>
       <h3 id="sizesh">גודל הבתים</h3>
@@ -203,7 +202,6 @@ const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
 const KEY = 'wheel-houses-v1';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SAMPLE = ['נועה לוי','איתי כהן','מאיה פרץ','יונתן אברהם','תמר מזרחי','אורי ביטון','שירה דהן','עומר אזולאי','ליאור חדד','רוני גבאי','דניאל שפירא','הילה פרידמן','אביב עמר','גל נחום','יעל רוזן','עידו בן דוד','מיכל אוחיון','נדב קליין','שני ויס','אלון גולן','עדי חזן','תום שלום','רותם אלון','אריאל סויסה','קרן יוסף','בן מלכה','אור טל','נוי אשכנזי','יובל כץ','הדר לוין','אסף ברק','ליה סגל','איתמר רבינוביץ','דנה זילבר','רועי אדלר','מור חיים','שחר פלד','אנה ורד','עמית נגר','ענבל שגיא'];
 const COLS = ['#ffc928','#ff5a5f','#2ec4b6','#5b8cff','#ff8a3d','#c86bfa','#3dd6f5','#ff7eb6'];
 const CUBES = [100, 80, 64, 60, 50, 40, 32, 30, 25, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
 const DEFSIZES = '30, 15, 8, 4, 2, 1';
@@ -214,7 +212,7 @@ const r01 = () => rnd(1000000) / 1000000;
 
 let S, hist = [], spinning = false, rot = 0, disp = null, dispT = 0, phase = 0, fresh = [], view = null, names = new Map();
 
-const def = () => ({ people: SAMPLE.map((n, i) => ({ id: i + 1, name: n })), nid: SAMPLE.length + 1, sizes: '30, 15, 8, 4, 2, 1', plan: null, houses: null, cur: 0, sample: true, muted: false });
+const def = () => ({ people: [], nid: 1, sizes: '30, 15, 8, 4, 2, 1', plan: null, houses: null, cur: 0, sample: false, muted: false });
 function load(){ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.people)) return s; } catch (e) {} return null; }
 const snap = () => ({ s: S, one: $('one').value, bulk: $('bulk').value });
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.claude?.hot?.snapshot?.(snap); }
@@ -516,7 +514,6 @@ function render(){
   }
   if (!st) {
     $('count').textContent = `· ${S.people.length}`;
-    $('sample').hidden = !S.sample;
     $('people').innerHTML = S.people.map(p => `<li><span>${esc(p.name)}</span><button type="button" data-id="${p.id}" aria-label="הסרת ${esc(p.name)}">×</button></li>`).join('');
     $('clear').disabled = !S.people.length;
     const sel = new Set(z);
@@ -606,6 +603,7 @@ function boot(d){
   S = d.s && Array.isArray(d.s.people) ? d.s : (load() || def());
   if (S.houses && (!Array.isArray(S.plan) || S.houses.length !== S.cur + 2)) { S.houses = null; S.plan = null; S.cur = 0; }
   if (typeof S.sizes !== 'string') S.sizes = DEFSIZES;
+  if (S.sample && !S.houses) { S.people = []; S.sample = false; S.fixed = null; }
   if (!parseSizes(S.sizes).includes(1)) S.sizes = parseSizes(S.sizes).concat(1).join(', ');
   if (d.one) $('one').value = d.one;
   if (d.bulk) $('bulk').value = d.bulk;
